@@ -272,3 +272,68 @@ describe('ParamsSaver Integration', () => {
     });
   });
 });
+
+describe("ParamsSaver storage 'none'", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    clearCookies();
+    document.body.innerHTML = '<a id="in" href="/pricing/">Pricing</a><a id="out" href="https://other.com/">Other</a>';
+    Object.defineProperty(window, 'history', {
+      value: { state: null, pushState: vi.fn(), replaceState: vi.fn() },
+      writable: true,
+      configurable: true,
+    });
+  });
+
+  const setLocation = (search: string) => {
+    Object.defineProperty(window, 'location', {
+      value: {
+        search,
+        href: `https://example.com/${search}`,
+        origin: 'https://example.com',
+        hostname: 'example.com',
+      },
+      writable: true,
+      configurable: true,
+    });
+  };
+
+  it('stores nothing and decorates internal links from the page address', () => {
+    setLocation('?utm_source=github&utm_medium=readme');
+    const setItem = vi.spyOn(Object.getPrototypeOf(localStorage), 'setItem');
+    const instance = new ParamsSaver();
+    instance.init({ storage: 'none' });
+
+    expect(setItem).not.toHaveBeenCalled();
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+    expect(document.cookie).toBe('');
+    expect(instance.getParams()).toEqual({ utm_source: 'github', utm_medium: 'readme' });
+    expect(document.getElementById('in')!.getAttribute('href')).toContain('utm_source=github');
+    expect(document.getElementById('out')!.getAttribute('href')).toBe('https://other.com/');
+    setItem.mockRestore();
+  });
+
+  it('has no params on a page without params in the address', () => {
+    setLocation('');
+    const instance = new ParamsSaver();
+    instance.init({ storage: 'none' });
+
+    expect(instance.getParams()).toEqual({});
+    expect(document.getElementById('in')!.getAttribute('href')).toBe('/pricing/');
+  });
+
+  it('does not read params that an earlier version stored', () => {
+    localStorage.setItem(
+      'pz_params',
+      JSON.stringify({ data: { params: { utm_source: 'old' }, timestamp: 1 }, expiresAt: 0 })
+    );
+    setLocation('');
+    const instance = new ParamsSaver();
+    instance.init({ storage: 'none' });
+
+    expect(instance.getParams()).toEqual({});
+    expect(localStorage.getItem('pz_params')).toBeNull();
+  });
+});

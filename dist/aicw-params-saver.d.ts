@@ -1,8 +1,12 @@
 /**
  * Storage backends in priority order
  * Examples: 'localStorage', 'cookie|localStorage', 'cookie|localStorage|sessionStorage'
+ *
+ * 'none' stores nothing in the browser. The script then uses only the
+ * params in the address of the current page, and the decorated internal
+ * links carry them to the next page.
  */
-type StorageType = 'localStorage' | 'sessionStorage' | 'cookie';
+type StorageType = 'localStorage' | 'sessionStorage' | 'cookie' | 'none';
 type StorageConfig = StorageType | StorageType[] | string;
 /**
  * Captured parameter data
@@ -29,6 +33,7 @@ interface ParamsSaverConfig {
      * Storage backend(s) with fallback support
      * @example 'localStorage'
      * @example 'cookie|localStorage' - try cookie first, fallback to localStorage
+     * @example 'none' - store nothing, use only the params of the current page
      */
     storage: StorageConfig;
     /** TTL for stored data in days (0 = never expires) */
@@ -74,6 +79,8 @@ declare class ParamsSaver implements ParamsSaverAPI {
     private paramCapture;
     private decorator;
     private observer;
+    /** Params in the address of the current page. Used when nothing is stored. */
+    private pageParams;
     private log;
     init(userConfig?: Partial<ParamsSaverConfig>): void;
     private processPage;

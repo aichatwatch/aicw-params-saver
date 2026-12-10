@@ -24,8 +24,25 @@ The setting `data-storage` selects the storage. The default is `localStorage`.
 | `localStorage` | Browser localStorage. Data stays until it expires or the visitor clears it. This is the default. |
 | `sessionStorage` | Browser sessionStorage. The browser removes the data when the tab closes. |
 | `cookie` | A cookie. The script sets the path to `/` and `SameSite=Lax`. |
+| `none` | Nowhere. The script stores nothing in the browser. |
 
 By default the script uses no cookies.
+
+## Store nothing
+
+Set `data-storage="none"` when the script must not store data in the browser of the visitor, for example on a site without a consent banner.
+
+```html
+<script
+  src="https://cdn.jsdelivr.net/gh/aichatwatch/aicw-params-saver@latest/dist/aicw-params-saver.min.js"
+  data-storage="none"
+></script>
+```
+
+- The script reads the parameters from the address of the current page only.
+- It adds them to the links on the page, so the next page gets them in its address.
+- It removes each `pz_` item that an earlier setting stored.
+- If a visitor opens a page without the parameters in its address, the parameters are lost.
 
 ## Use more than one store
 
@@ -79,4 +96,4 @@ Call `ParamsSaver.clear()`. It removes every item whose name starts with `pz_` f
 
 ## Consent
 
-The script does not show a consent banner. It does not check consent. If your site needs consent before it stores data, load the script after the visitor agrees. The default settings use no cookies. If you set `cookie`, think about how your rules treat cookies.
+The script does not show a consent banner. It does not check consent. If your site needs consent before it stores data, load the script after the visitor agrees, or set `data-storage="none"` so that it stores nothing. The default settings use no cookies. If you set `cookie`, think about how your rules treat cookies.

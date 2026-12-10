@@ -21,7 +21,7 @@ export class Storage {
     this.cookieDomain = allowedDomains[0] || '';
     this.debugEnabled = debug;
 
-    this.log(`Initialized with backends: ${this.backends.join(' -> ')}`);
+    this.log(`Initialized with backends: ${this.backends.join(' -> ') || 'none'}`);
   }
 
   /**
@@ -29,17 +29,25 @@ export class Storage {
    * Supports: 'localStorage', 'cookie|localStorage', ['cookie', 'localStorage']
    */
   private parseStorageConfig(config: StorageConfig): StorageType[] {
+    let backends: StorageType[];
     if (Array.isArray(config)) {
-      return config;
+      backends = config;
+    } else if (typeof config === 'string' && config.includes('|')) {
+      backends = config.split('|').map((s) => s.trim() as StorageType);
+    } else {
+      backends = [config as StorageType];
     }
-    if (typeof config === 'string' && config.includes('|')) {
-      return config.split('|').map((s) => s.trim() as StorageType);
-    }
-    return [config as StorageType];
+    // 'none' is not a backend: with no backends, nothing is read or written.
+    return backends.filter((backend) => backend !== 'none');
   }
 
   private log(msg: string, ...args: unknown[]): void {
     if (this.debugEnabled) console.log(`[ParamsSaver:Storage] ${msg}`, ...args);
+  }
+
+  /** True when storage is 'none': nothing is read or written. */
+  isDisabled(): boolean {
+    return this.backends.length === 0;
   }
 
   private key(name: string): string {

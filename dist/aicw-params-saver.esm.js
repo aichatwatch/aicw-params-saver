@@ -2,7 +2,7 @@ const DEFAULT_CONFIG = {
     debug: false,
     // Parameters - common tracking params (startsWith matching)
     params: ['utm_', 'gclid', 'fbclid', 'msclkid', 'ref'],
-    // Storage - localStorage only (GDPR-compliant, no cookies by default)
+    // Storage - localStorage by default (no cookies). Use 'none' to store nothing.
     storage: 'localStorage',
     ttl: 30, // 30 days
     // Link decoration (first domain also used as cookie domain when cookies enabled)
@@ -42,24 +42,33 @@ class Storage {
         // Use first allowedDomain as cookie domain (for cross-subdomain cookies)
         this.cookieDomain = allowedDomains[0] || '';
         this.debugEnabled = debug;
-        this.log(`Initialized with backends: ${this.backends.join(' -> ')}`);
+        this.log(`Initialized with backends: ${this.backends.join(' -> ') || 'none'}`);
     }
     /**
      * Parse storage config into ordered array of backends
      * Supports: 'localStorage', 'cookie|localStorage', ['cookie', 'localStorage']
      */
     parseStorageConfig(config) {
+        let backends;
         if (Array.isArray(config)) {
-            return config;
+            backends = config;
         }
-        if (typeof config === 'string' && config.includes('|')) {
-            return config.split('|').map((s) => s.trim());
+        else if (typeof config === 'string' && config.includes('|')) {
+            backends = config.split('|').map((s) => s.trim());
         }
-        return [config];
+        else {
+            backends = [config];
+        }
+        // 'none' is not a backend: with no backends, nothing is read or written.
+        return backends.filter((backend) => backend !== 'none');
     }
     log(msg, ...args) {
         if (this.debugEnabled)
             console.log(`[ParamsSaver:Storage] ${msg}`, ...args);
+    }
+    /** True when storage is 'none': nothing is read or written. */
+    isDisabled() {
+        return this.backends.length === 0;
     }
     key(name) {
         return `${this.prefix}${name}`;
@@ -608,6 +617,8 @@ class ParamsSaver {
         this.paramCapture = null;
         this.decorator = null;
         this.observer = null;
+        /** Params in the address of the current page. Used when nothing is stored. */
+        this.pageParams = {};
     }
     log(msg, ...args) {
         if (this.config.debug)
@@ -619,6 +630,9 @@ class ParamsSaver {
             this.log('Initializing with config:', this.config);
             // Initialize components
             this.storage = new Storage(this.config.storage, STORAGE_PREFIX, this.config.allowedDomains, this.config.debug);
+            // Storage 'none': delete params that an earlier setup stored.
+            if (this.storage.isDisabled())
+                this.storage.clearAll();
             this.paramCapture = new ParamCapture(this.config);
             this.decorator = new LinkDecorator(this.config);
             this.observer = new DynamicObserver(this.config, this.decorator, () => this.getParams());
@@ -644,6 +658,7 @@ class ParamsSaver {
         if (!this.paramCapture || !this.storage)
             return null;
         const newData = this.paramCapture.capture();
+        this.pageParams = newData ? newData.params : {};
         if (!newData)
             return null;
         const existing = this.storage.get(STORAGE_KEY);
@@ -665,6 +680,8 @@ class ParamsSaver {
             this.log('First-touch mode: keeping original params');
             return null;
         }
+        // With storage 'none' this call stores nothing; getParams() then
+        // returns the params of the current page.
         this.storage.set(STORAGE_KEY, finalData, this.config.ttl);
         // Call onCapture callback
         (_b = (_a = this.config).onCapture) === null || _b === void 0 ? void 0 : _b.call(_a, finalData.params, isFirstTouch);
@@ -698,7 +715,7 @@ class ParamsSaver {
     getParams() {
         var _a, _b;
         const data = (_a = this.storage) === null || _a === void 0 ? void 0 : _a.get(STORAGE_KEY);
-        return (_b = data === null || data === void 0 ? void 0 : data.params) !== null && _b !== void 0 ? _b : {};
+        return (_b = data === null || data === void 0 ? void 0 : data.params) !== null && _b !== void 0 ? _b : this.pageParams;
     }
     getParam(name) {
         var _a;
@@ -707,6 +724,7 @@ class ParamsSaver {
     clear() {
         var _a, _b;
         (_a = this.storage) === null || _a === void 0 ? void 0 : _a.clearAll();
+        this.pageParams = {};
         (_b = this.decorator) === null || _b === void 0 ? void 0 : _b.reset();
         this.log('Cleared all data');
     }
@@ -715,8 +733,10 @@ class ParamsSaver {
 const paramsSaver = new ParamsSaver();
 // Auto-init from script tag attributes (always runs)
 if (typeof document !== 'undefined') {
+    // Read the script tag now: document.currentScript is null later, inside
+    // the DOMContentLoaded handler, and the data-* attributes would be lost.
+    const script = document.currentScript;
     const autoInit = () => {
-        const script = document.currentScript;
         let config = {};
         if (script) {
             // 1. Parse JSON config first (lowest priority)

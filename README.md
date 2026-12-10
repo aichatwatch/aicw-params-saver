@@ -68,12 +68,22 @@ Override defaults with data attributes on the script tag:
 | Attribute | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `data-params` | string | `utm_,gclid,fbclid,msclkid,ref` | Parameters to capture (startsWith matching, comma-separated) |
-| `data-storage` | string | `localStorage` | Storage backend: `localStorage`, `sessionStorage`, `cookie`, or pipe-separated fallback (`cookie\|localStorage`) |
+| `data-storage` | string | `localStorage` | Storage backend: `localStorage`, `sessionStorage`, `cookie`, `none`, or pipe-separated fallback (`cookie\|localStorage`) |
 | `data-merge-params` | `true` \| `false` | `false` | Enable attribution journey tracking (see below) |
 | `data-allowed-domains` | string | (auto-detect) | Domains for link decoration (comma-separated, supports `*.example.com`) |
 | `data-exclude-patterns` | string | (see below) | URL patterns to skip (comma-separated) |
 | `data-debug` | `true` \| `false` | `false` | Enable console logging |
 | `data-config` | JSON | | Full config as JSON (individual attributes override) |
+
+### Store nothing in the browser
+
+Set `data-storage="none"` when the script must not store data in the browser of the visitor, for example on a website without a cookie banner:
+
+```html
+<script src="/assets/aicw-params-saver.min.js" data-storage="none"></script>
+```
+
+The script then reads the params from the address of the current page only. It adds them to the internal links, and the links carry the params to the next page. The script also deletes the params that an earlier setup stored. The params are lost when the visitor opens a page without them, for example from a bookmark.
 
 ## JavaScript API
 
