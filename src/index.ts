@@ -13,6 +13,8 @@ class ParamsSaver implements ParamsSaverAPI {
   private paramCapture: ParamCapture | null = null;
   private decorator: LinkDecorator | null = null;
   private observer: DynamicObserver | null = null;
+  /** Params in the address of the current page. Used when nothing is stored. */
+  private pageParams: Record<string, string> = {};
 
   private log(msg: string, ...args: unknown[]): void {
     if (this.config.debug) console.log(`[ParamsSaver] ${msg}`, ...args);
@@ -30,6 +32,8 @@ class ParamsSaver implements ParamsSaverAPI {
         this.config.allowedDomains,
         this.config.debug
       );
+      // Storage 'none': delete params that an earlier setup stored.
+      if (this.storage.isDisabled()) this.storage.clearAll();
       this.paramCapture = new ParamCapture(this.config);
       this.decorator = new LinkDecorator(this.config);
       this.observer = new DynamicObserver(this.config, this.decorator, () => this.getParams());
@@ -58,6 +62,7 @@ class ParamsSaver implements ParamsSaverAPI {
     if (!this.paramCapture || !this.storage) return null;
 
     const newData = this.paramCapture.capture();
+    this.pageParams = newData ? newData.params : {};
     if (!newData) return null;
 
     const existing = this.storage.get(STORAGE_KEY);
@@ -79,6 +84,8 @@ class ParamsSaver implements ParamsSaverAPI {
       return null;
     }
 
+    // With storage 'none' this call stores nothing; getParams() then
+    // returns the params of the current page.
     this.storage.set(STORAGE_KEY, finalData, this.config.ttl);
 
     // Call onCapture callback
@@ -120,7 +127,7 @@ class ParamsSaver implements ParamsSaverAPI {
 
   getParams(): Record<string, string> {
     const data = this.storage?.get(STORAGE_KEY);
-    return data?.params ?? {};
+    return data?.params ?? this.pageParams;
   }
 
   getParam(name: string): string | null {
@@ -129,6 +136,7 @@ class ParamsSaver implements ParamsSaverAPI {
 
   clear(): void {
     this.storage?.clearAll();
+    this.pageParams = {};
     this.decorator?.reset();
     this.log('Cleared all data');
   }
@@ -139,8 +147,10 @@ const paramsSaver = new ParamsSaver();
 
 // Auto-init from script tag attributes (always runs)
 if (typeof document !== 'undefined') {
+  // Read the script tag now: document.currentScript is null later, inside
+  // the DOMContentLoaded handler, and the data-* attributes would be lost.
+  const script = document.currentScript as HTMLScriptElement | null;
   const autoInit = () => {
-    const script = document.currentScript as HTMLScriptElement | null;
     let config: Partial<ParamsSaverConfig> = {};
 
     if (script) {

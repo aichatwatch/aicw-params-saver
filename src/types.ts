@@ -1,8 +1,12 @@
 /**
  * Storage backends in priority order
  * Examples: 'localStorage', 'cookie|localStorage', 'cookie|localStorage|sessionStorage'
+ *
+ * 'none' stores nothing in the browser. The script then uses only the
+ * params in the address of the current page, and the decorated internal
+ * links carry them to the next page.
  */
-export type StorageType = 'localStorage' | 'sessionStorage' | 'cookie';
+export type StorageType = 'localStorage' | 'sessionStorage' | 'cookie' | 'none';
 export type StorageConfig = StorageType | StorageType[] | string;
 
 /**
@@ -33,6 +37,7 @@ export interface ParamsSaverConfig {
    * Storage backend(s) with fallback support
    * @example 'localStorage'
    * @example 'cookie|localStorage' - try cookie first, fallback to localStorage
+   * @example 'none' - store nothing, use only the params of the current page
    */
   storage: StorageConfig;
 

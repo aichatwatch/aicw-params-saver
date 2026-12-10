@@ -20,7 +20,7 @@ You set options with `data-` attributes on the script tag. You can also pass the
 | Attribute | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `data-params` | Comma-separated list | `utm_,gclid,fbclid,msclkid,ref` | Parameter names to capture. Each entry matches names that start with it. |
-| `data-storage` | Text | `localStorage` | `localStorage`, `sessionStorage`, `cookie`, or a list with pipes, for example `cookie\|localStorage`. |
+| `data-storage` | Text | `localStorage` | `localStorage`, `sessionStorage`, `cookie`, `none`, or a list with pipes, for example `cookie\|localStorage`. With `none` the script stores nothing. |
 | `data-merge-params` | `true` or `false` | `false` | `true` keeps all sources of a visitor. `false` keeps the first source. |
 | `data-allowed-domains` | Comma-separated list | Empty (current host, root domain and subdomains) | Domains whose links the script changes. A wildcard such as `*.example.com` is allowed. |
 | `data-exclude-patterns` | Comma-separated list | See [Link decoration](/link-decoration#default-exclude-patterns) | Link patterns that the script does not change. |

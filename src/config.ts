@@ -6,7 +6,7 @@ export const DEFAULT_CONFIG: ParamsSaverConfig = {
   // Parameters - common tracking params (startsWith matching)
   params: ['utm_', 'gclid', 'fbclid', 'msclkid', 'ref'],
 
-  // Storage - localStorage only (GDPR-compliant, no cookies by default)
+  // Storage - localStorage by default (no cookies). Use 'none' to store nothing.
   storage: 'localStorage',
   ttl: 30, // 30 days
 
